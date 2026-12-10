@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/user_role.dart';
 import '../../shared/widgets/action_tile.dart';
+import '../services/presentation/service_directory_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -235,44 +236,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
   }
 
   Widget servicesPage() {
-    final isSurvivor = widget.role == UserRole.survivor;
-
-    final services = isSurvivor
-        ? [
-            ['Health services', Icons.local_hospital_outlined],
-            ['Psychosocial support', Icons.favorite_outline],
-            ['Legal assistance', Icons.gavel_outlined],
-            ['Shelter and protection', Icons.home_work_outlined],
-          ]
-        : [
-            ['Service information', Icons.info_outline],
-            ['Service availability', Icons.schedule_outlined],
-            ['Service locations', Icons.location_on_outlined],
-          ];
-
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          isSurvivor ? 'Support services' : 'Service directory',
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: ink,
-          ),
-        ),
-        const SizedBox(height: 20),
-        for (final service in services)
-          tile(
-            service[1] as IconData,
-            service[0] as String,
-            'View information about this category',
-            () => showInfo(
-              'Service details will be implemented next.',
-            ),
-          ),
-      ],
-    );
+    return ServiceDirectoryScreen(role: widget.role);
   }
 
   Widget referralsPage() {
