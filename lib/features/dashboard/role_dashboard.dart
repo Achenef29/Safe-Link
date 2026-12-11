@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/user_role.dart';
 import '../../shared/widgets/action_tile.dart';
 import '../services/presentation/service_directory_screen.dart';
+import '../referrals/presentation/referral_management_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -240,58 +241,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
   }
 
   Widget referralsPage() {
-    final title = switch (widget.role) {
-      UserRole.survivor => 'My referrals',
-      UserRole.serviceProvider => 'Incoming referrals',
-      UserRole.caseWorker => 'Referral tracking',
-      UserRole.administrator => 'Referral overview',
-    };
-
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: ink,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE3EAE7)),
-          ),
-          child: const Column(
-            children: [
-              Icon(Icons.route_outlined, size: 44, color: teal),
-              SizedBox(height: 12),
-              Text(
-                'No referral records',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Referral records will appear here after '
-                'the referral module is implemented.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.blueGrey,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    return ReferralManagementScreen(role: widget.role);
   }
 
   Widget profilePage() {
