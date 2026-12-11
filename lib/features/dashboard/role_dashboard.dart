@@ -6,6 +6,7 @@ import '../services/presentation/service_directory_screen.dart';
 import '../safety_resources/presentation/safety_resources_screen.dart';
 import '../referrals/presentation/referral_management_screen.dart';
 import '../case_management/presentation/case_management_screen.dart';
+import '../follow_ups/presentation/follow_up_management_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -37,6 +38,14 @@ class _RoleDashboardState extends State<RoleDashboard> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CaseManagementScreen(role: widget.role),
+      ),
+    );
+  }
+
+  void openFollowUps() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FollowUpManagementScreen(role: widget.role),
       ),
     );
   }
@@ -177,6 +186,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             openCaseManagement,
           ),
           tile(
+            Icons.event_available_outlined,
+            'My appointments',
+            'View your follow-up schedule',
+            openFollowUps,
+          ),
+          tile(
             Icons.shield_outlined,
             'Safety resources',
             'Access safety information',
@@ -216,6 +231,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             'Manage service availability',
             () => showInfo('Availability module is under development.'),
           ),
+          tile(
+            Icons.event_note_outlined,
+            'Follow-up appointments',
+            'Review appointments assigned to your team',
+            openFollowUps,
+          ),
         ];
 
       case UserRole.caseWorker:
@@ -235,8 +256,8 @@ class _RoleDashboardState extends State<RoleDashboard> {
           tile(
             Icons.event_note_outlined,
             'Follow-ups',
-            'Review follow-up activities',
-            () => showInfo('Follow-up module is under development.'),
+            'Schedule and manage follow-up activities',
+            openFollowUps,
           ),
         ];
 
@@ -259,6 +280,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             'Case activity',
             'Review demonstration case summaries',
             openCaseManagement,
+          ),
+          tile(
+            Icons.event_available_outlined,
+            'Follow-up overview',
+            'Review demonstration appointment activity',
+            openFollowUps,
           ),
           tile(
             Icons.settings_outlined,
