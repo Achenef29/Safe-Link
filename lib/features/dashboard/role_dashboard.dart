@@ -7,6 +7,8 @@ import '../safety_resources/presentation/safety_resources_screen.dart';
 import '../referrals/presentation/referral_management_screen.dart';
 import '../case_management/presentation/case_management_screen.dart';
 import '../follow_ups/presentation/follow_up_management_screen.dart';
+import '../communication/presentation/communication_screen.dart';
+import '../notifications/presentation/notification_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -46,6 +48,22 @@ class _RoleDashboardState extends State<RoleDashboard> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => FollowUpManagementScreen(role: widget.role),
+      ),
+    );
+  }
+
+  void openNotificationCenter() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NotificationScreen(role: widget.role),
+      ),
+    );
+  }
+
+  void openCommunicationCenter() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CommunicationScreen(role: widget.role),
       ),
     );
   }
@@ -158,6 +176,18 @@ class _RoleDashboardState extends State<RoleDashboard> {
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
+        tile(
+          Icons.notifications_active_outlined,
+          'Notification Center',
+          'View updates and manage notification preferences',
+          openNotificationCenter,
+        ),
+        tile(
+          Icons.forum_outlined,
+          'Communication Center',
+          'View conversations and demonstration messages',
+          openCommunicationCenter,
+        ),
         ...homeActions(),
       ],
     );
