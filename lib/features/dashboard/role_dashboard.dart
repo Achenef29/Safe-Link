@@ -5,6 +5,7 @@ import '../../shared/widgets/action_tile.dart';
 import '../services/presentation/service_directory_screen.dart';
 import '../safety_resources/presentation/safety_resources_screen.dart';
 import '../referrals/presentation/referral_management_screen.dart';
+import '../case_management/presentation/case_management_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -29,6 +30,14 @@ class _RoleDashboardState extends State<RoleDashboard> {
   void showInfo(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+
+  void openCaseManagement() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CaseManagementScreen(role: widget.role),
+      ),
     );
   }
 
@@ -162,6 +171,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             () => setState(() => selectedIndex = 2),
           ),
           tile(
+            Icons.folder_shared_outlined,
+            'My case progress',
+            'View your support journey',
+            openCaseManagement,
+          ),
+          tile(
             Icons.shield_outlined,
             'Safety resources',
             'Access safety information',
@@ -190,6 +205,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             () => setState(() => selectedIndex = 2),
           ),
           tile(
+            Icons.folder_outlined,
+            'Related case information',
+            'View limited demo case details',
+            openCaseManagement,
+          ),
+          tile(
             Icons.schedule_outlined,
             'Availability',
             'Manage service availability',
@@ -203,7 +224,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
             Icons.folder_shared_outlined,
             'Assigned cases',
             'View case management workspace',
-            () => showInfo('Case management is under development.'),
+            openCaseManagement,
           ),
           tile(
             Icons.route_outlined,
@@ -232,6 +253,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             'System overview',
             'View platform information',
             () => showInfo('Analytics are under development.'),
+          ),
+          tile(
+            Icons.folder_copy_outlined,
+            'Case activity',
+            'Review demonstration case summaries',
+            openCaseManagement,
           ),
           tile(
             Icons.settings_outlined,
