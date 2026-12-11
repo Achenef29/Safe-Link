@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/user_role.dart';
 import '../../shared/widgets/action_tile.dart';
 import '../services/presentation/service_directory_screen.dart';
+import '../safety_resources/presentation/safety_resources_screen.dart';
 import '../referrals/presentation/referral_management_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
@@ -164,7 +165,13 @@ class _RoleDashboardState extends State<RoleDashboard> {
             Icons.shield_outlined,
             'Safety resources',
             'Access safety information',
-            () => showInfo('Safety resources are under development.'),
+            () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SafetyResourcesScreen(),
+                ),
+              );
+            },
           ),
         ];
 
