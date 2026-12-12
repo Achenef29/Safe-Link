@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/user_role.dart';
+import '../../../shared/widgets/chip_filter_bar.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/info_banner.dart';
+import '../../../shared/widgets/page_hero.dart';
+import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/stat_tile.dart';
 import '../data/demo_notifications.dart';
 import '../models/notification_item.dart';
 
@@ -17,10 +23,6 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-  static const teal = Color(0xFF176B67);
-  static const ink = Color(0xFF173A38);
-  static const pale = Color(0xFFE5F1EF);
-
   late List<NotificationItem> notifications;
 
   String selectedFilter = 'All';
@@ -130,100 +132,93 @@ class _NotificationScreenState extends State<NotificationScreen> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                MediaQuery.of(context).viewInsets.bottom + 28,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Notification preferences',
-                    style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      color: ink,
+            final theme = Theme.of(context);
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  4,
+                  20,
+                  MediaQuery.of(context).viewInsets.bottom + 20,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Notification preferences',
+                      style: theme.textTheme.titleLarge,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Choose what appears in this demonstration workspace.',
-                    style: TextStyle(color: Colors.blueGrey),
-                  ),
-                  const SizedBox(height: 16),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: teal,
-                    title: const Text(
-                      'Discreet previews',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: const Text(
-                      'Use general wording instead of detailed messages.',
-                    ),
-                    value: discreetPreviews,
-                    onChanged: (value) {
-                      setState(() => discreetPreviews = value);
-                      setSheetState(() {});
-                    },
-                  ),
-                  const Divider(),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: teal,
-                    title: const Text('Appointment reminders'),
-                    value: appointmentAlerts,
-                    onChanged: (value) {
-                      setState(() => appointmentAlerts = value);
-                      setSheetState(() {});
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: teal,
-                    title: const Text('Referral updates'),
-                    value: referralAlerts,
-                    onChanged: (value) {
-                      setState(() => referralAlerts = value);
-                      setSheetState(() {});
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    activeThumbColor: teal,
-                    title: const Text('Case activity updates'),
-                    value: activityAlerts,
-                    onChanged: (value) {
-                      setState(() => activityAlerts = value);
-                      setSheetState(() {});
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'These preferences only affect this local demonstration. '
-                    'They do not control device notifications.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.blueGrey,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: teal,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Choose what appears in this demonstration workspace.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('Save preferences'),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Discreet previews',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'Use general wording instead of detailed messages.',
+                      ),
+                      value: discreetPreviews,
+                      onChanged: (value) {
+                        setState(() => discreetPreviews = value);
+                        setSheetState(() {});
+                      },
+                    ),
+                    const Divider(),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Appointment reminders'),
+                      value: appointmentAlerts,
+                      onChanged: (value) {
+                        setState(() => appointmentAlerts = value);
+                        setSheetState(() {});
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Referral updates'),
+                      value: referralAlerts,
+                      onChanged: (value) {
+                        setState(() => referralAlerts = value);
+                        setSheetState(() {});
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Case activity updates'),
+                      value: activityAlerts,
+                      onChanged: (value) {
+                        setState(() => activityAlerts = value);
+                        setSheetState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'These preferences only affect this local demonstration. '
+                      'They do not control device notifications.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        child: const Text('Save preferences'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           },
@@ -232,263 +227,141 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  Widget buildHero() {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF176B67), Color(0xFF25958A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Your notifications',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.notifications_active_outlined,
-                  color: Colors.white,
-                  size: 27,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            unreadCount == 0
-                ? 'You are all caught up.'
-                : 'You have $unreadCount unread notifications.',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              _heroStat('Total', notifications.length.toString()),
-              const SizedBox(width: 28),
-              _heroStat('Unread', unreadCount.toString()),
-              const Spacer(),
-              TextButton(
-                onPressed: unreadCount == 0 ? null : markAllAsRead,
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Mark all read'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heroStat(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 23,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 12,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget buildNotificationCard(NotificationItem item) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final unread = !item.isRead;
 
     final displayMessage = discreetPreviews
         ? 'You have a new update. Open SAFE-LINK to view it.'
         : item.message;
 
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      color: unread ? const Color(0xFFF0F7F6) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: BorderSide(
-          color: unread ? const Color(0xFFBBD8D4) : const Color(0xFFE7ECEB),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        color: unread
+            ? scheme.primaryContainer.withValues(alpha: 0.55)
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: unread
+                ? scheme.primary.withValues(alpha: 0.35)
+                : scheme.outlineVariant,
+          ),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(17),
-        onTap: () => markAsRead(item.id),
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: pale,
-                  borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: () => markAsRead(item.id),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: unread ? scheme.primary : scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    iconFor(item.type),
+                    color: unread ? scheme.onPrimary : scheme.primary,
+                  ),
                 ),
-                child: Icon(iconFor(item.type), color: teal),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style: TextStyle(
-                              fontWeight:
-                                  unread ? FontWeight.w800 : FontWeight.w600,
-                              color: ink,
-                              fontSize: 14,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight:
+                                    unread ? FontWeight.w800 : FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                        if (unread)
-                          Container(
-                            width: 9,
-                            height: 9,
-                            decoration: const BoxDecoration(
-                              color: teal,
-                              shape: BoxShape.circle,
+                          if (unread)
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      displayMessage,
-                      style: const TextStyle(
-                        color: Colors.blueGrey,
-                        fontSize: 13,
-                        height: 1.4,
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        Text(
-                          item.type.label,
-                          style: const TextStyle(
-                            color: teal,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      const SizedBox(height: 4),
+                      Text(
+                        displayMessage,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.45,
                         ),
-                        const SizedBox(width: 10),
-                        Text(
-                          formattedDate(item.createdAt),
-                          style: const TextStyle(
-                            color: Colors.blueGrey,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const Spacer(),
-                        if (unread)
-                          TextButton(
-                            onPressed: () => markAsRead(item.id),
-                            style: TextButton.styleFrom(
-                              foregroundColor: teal,
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(0, 30),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Text(
+                            item.type.label,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w800,
                             ),
-                            child: const Text(
-                              'Mark read',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          )
-                        else
-                          const Icon(
-                            Icons.check_circle_outline,
-                            color: Colors.blueGrey,
-                            size: 16,
                           ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 10),
+                          Text(
+                            formattedDate(item.createdAt),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (unread)
+                            TextButton(
+                              onPressed: () => markAsRead(item.id),
+                              style: TextButton.styleFrom(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                minimumSize: const Size(0, 36),
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text('Mark read'),
+                            )
+                          else
+                            Icon(
+                              Icons.check_circle_outline,
+                              color: scheme.onSurfaceVariant,
+                              size: 18,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget buildFilters() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((filter) {
-          final selected = selectedFilter == filter;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(filter),
-              selected: selected,
-              selectedColor: pale,
-              backgroundColor: Colors.white,
-              side: BorderSide(
-                color: selected ? teal : const Color(0xFFE1E8E7),
-              ),
-              labelStyle: TextStyle(
-                color: selected ? teal : Colors.blueGrey,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-              onSelected: (_) {
-                setState(() => selectedFilter = filter);
-              },
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final items = visibleNotifications;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F8),
       appBar: AppBar(
-        title: const Text(
-          'Notification Center',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
+        title: const Text('Notification Center'),
         actions: [
           IconButton(
             tooltip: 'Notification preferences',
@@ -497,105 +370,92 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          buildHero(),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: pale,
-              borderRadius: BorderRadius.circular(15),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            PageHero(
+              title: 'Your notifications',
+              subtitle: unreadCount == 0
+                  ? 'You are all caught up.'
+                  : 'You have $unreadCount unread '
+                      '${unreadCount == 1 ? 'notification' : 'notifications'}.',
+              icon: Icons.notifications_active_outlined,
             ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 16),
+            Row(
               children: [
-                Icon(Icons.lock_outline_rounded, color: teal),
-                SizedBox(width: 10),
                 Expanded(
+                  child: StatTile(
+                    icon: Icons.notifications_none_rounded,
+                    label: 'Total',
+                    value: '${notifications.length}',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: StatTile(
+                    icon: Icons.mark_email_unread_outlined,
+                    label: 'Unread',
+                    value: '$unreadCount',
+                  ),
+                ),
+              ],
+            ),
+            if (unreadCount > 0) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: markAllAsRead,
+                icon: const Icon(Icons.done_all_rounded),
+                label: const Text('Mark all as read'),
+              ),
+            ],
+            const SizedBox(height: 16),
+            const InfoBanner(
+              icon: Icons.lock_outline_rounded,
+              message: 'Privacy matters. Notifications use discreet wording '
+                  'to avoid exposing sensitive information.',
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                const Expanded(child: SectionHeader('Recent activity')),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'Privacy matters. Notifications use discreet wording '
-                    'to avoid exposing sensitive information.',
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 12,
-                      height: 1.45,
+                    '${items.length} items',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Recent activity',
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                  ),
+            ChipFilterBar(
+              options: filters,
+              selected: selectedFilter,
+              onSelected: (value) => setState(() => selectedFilter = value),
+            ),
+            const SizedBox(height: 16),
+            if (items.isEmpty)
+              const EmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: 'No notifications found',
+                message: 'Try another filter or review your preferences.',
+              )
+            else
+              ...items.map(buildNotificationCard),
+            const SizedBox(height: 12),
+            Center(
+              child: Text(
+                'SAFE-LINK demonstration environment',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-              ),
-              Text(
-                '${items.length} items',
-                style: const TextStyle(
-                  color: Colors.blueGrey,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          buildFilters(),
-          const SizedBox(height: 17),
-          if (items.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Column(
-                children: [
-                  Icon(
-                    Icons.notifications_none_rounded,
-                    color: teal,
-                    size: 42,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'No notifications found',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: ink,
-                    ),
-                  ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Try another filter or review your preferences.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.blueGrey),
-                  ),
-                ],
-              ),
-            )
-          else
-            ...items.map(buildNotificationCard),
-          const SizedBox(height: 18),
-          const Center(
-            child: Text(
-              'SAFE-LINK demonstration environment',
-              style: TextStyle(
-                color: Colors.blueGrey,
-                fontSize: 11,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

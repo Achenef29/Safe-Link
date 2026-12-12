@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/user_role.dart';
+import '../../../core/theme/status_colors.dart';
+import '../../../shared/widgets/app_search_field.dart';
+import '../../../shared/widgets/chip_filter_bar.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/info_banner.dart';
+import '../../../shared/widgets/page_hero.dart';
+import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/stat_tile.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../data/demo_appointments.dart';
 import '../models/follow_up_appointment.dart';
 
@@ -18,14 +27,18 @@ class FollowUpManagementScreen extends StatefulWidget {
 }
 
 class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
-  static const teal = Color(0xFF176B67);
-  static const ink = Color(0xFF173A38);
-  static const pale = Color(0xFFE5F1EF);
-
   late List<FollowUpAppointment> appointments;
   final searchController = TextEditingController();
 
   String selectedFilter = 'All';
+
+  static const filters = [
+    'All',
+    'Upcoming',
+    'Overdue',
+    'Completed',
+    'Cancelled',
+  ];
 
   @override
   void initState() {
@@ -109,6 +122,14 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
       .where((a) => a.status == AppointmentStatus.completed)
       .length;
 
+  Color statusColor(AppointmentStatus status) => switch (status) {
+        AppointmentStatus.scheduled => StatusColors.info,
+        AppointmentStatus.confirmed => Theme.of(context).colorScheme.primary,
+        AppointmentStatus.completed => StatusColors.success,
+        AppointmentStatus.rescheduled => StatusColors.warning,
+        AppointmentStatus.cancelled => StatusColors.danger,
+      };
+
   Future<void> addAppointment() async {
     DateTime selectedDate = DateTime.now().add(const Duration(days: 1));
     TimeOfDay selectedTime = const TimeOfDay(hour: 9, minute: 0);
@@ -119,6 +140,9 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
+
             return AlertDialog(
               title: const Text('Schedule appointment'),
               content: SingleChildScrollView(
@@ -126,16 +150,12 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Support category',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 4),
                     DropdownButtonFormField<String>(
                       initialValue: supportType,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
+                        labelText: 'Support category',
                       ),
                       items: const [
                         'General follow-up',
@@ -155,10 +175,10 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
                         }
                       },
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.calendar_month, color: teal),
+                      leading: Icon(Icons.calendar_month, color: scheme.primary),
                       title: const Text('Date'),
                       subtitle: Text(formatDate(selectedDate)),
                       onTap: () async {
@@ -177,7 +197,7 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
                     ),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.access_time, color: teal),
+                      leading: Icon(Icons.access_time, color: scheme.primary),
                       title: const Text('Time'),
                       subtitle: Text(selectedTime.format(context)),
                       onTap: () async {
@@ -191,12 +211,11 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
                       },
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'A synthetic appointment will be assigned to Team A '
                       'and linked to CASE-001.',
-                      style: TextStyle(
-                        color: Colors.blueGrey,
-                        fontSize: 12,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -208,7 +227,6 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: teal),
                   onPressed: () => Navigator.pop(dialogContext, true),
                   child: const Text('Schedule'),
                 ),
@@ -257,31 +275,36 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
     final selected = await showModalBottomSheet<AppointmentStatus>(
       context: context,
       showDragHandle: true,
-      builder: (context) {
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+
         return SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Update appointment status',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Update appointment status',
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
               ),
               ...AppointmentStatus.values.map((status) {
                 return ListTile(
+                  selected: status == appointment.status,
                   leading: Icon(
                     status == appointment.status
                         ? Icons.radio_button_checked
                         : Icons.radio_button_off,
-                    color: teal,
                   ),
                   title: Text(status.label),
-                  onTap: () => Navigator.pop(context, status),
+                  onTap: () => Navigator.pop(sheetContext, status),
                 );
               }),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
             ],
           ),
         );
@@ -303,345 +326,96 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
     final items = filteredAppointments;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F8F7),
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Follow-up management',
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 17,
-              ),
-            ),
-            Text(
-              'Appointments and support coordination',
-              style: TextStyle(
-                fontSize: 10,
-                color: Colors.blueGrey,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: ink,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Follow-up management')),
       floatingActionButton: canManage
           ? FloatingActionButton.extended(
               onPressed: addAppointment,
-              backgroundColor: teal,
-              foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('Schedule'),
             )
           : null,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 100),
-        children: [
-          _hero(),
-          const SizedBox(height: 18),
-          _statistics(),
-          const SizedBox(height: 24),
-          const Text(
-            'Appointments and follow-ups',
-            style: TextStyle(
-              color: ink,
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+          children: [
+            PageHero(
+              title: widget.role == UserRole.survivor
+                  ? 'Your appointments'
+                  : 'Follow-up schedule',
+              subtitle: widget.role == UserRole.survivor
+                  ? 'View your demonstration follow-up schedule.'
+                  : 'Coordinate scheduled support activities and follow-ups.',
+              icon: Icons.calendar_month_rounded,
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: searchController,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Search appointments or case IDs',
-              prefixIcon: const Icon(Icons.search, color: teal),
-              suffixIcon: searchController.text.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: () {
-                        searchController.clear();
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.close),
-                    ),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+            const SizedBox(height: 16),
+            Row(
               children: [
-                'All',
-                'Upcoming',
-                'Overdue',
-                'Completed',
-                'Cancelled',
-              ].map((filter) {
-                final selected = selectedFilter == filter;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(filter),
-                    selected: selected,
-                    selectedColor: pale,
-                    labelStyle: TextStyle(
-                      color: selected ? teal : Colors.blueGrey,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    onSelected: (_) => setState(() {
-                      selectedFilter = filter;
-                    }),
+                Expanded(
+                  child: StatTile(
+                    icon: Icons.upcoming_outlined,
+                    label: 'Upcoming',
+                    value: '$upcomingCount',
                   ),
-                );
-              }).toList(),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: StatTile(
+                    icon: Icons.warning_amber_rounded,
+                    label: 'Overdue',
+                    value: '$overdueCount',
+                    color: StatusColors.warning,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: StatTile(
+                    icon: Icons.task_alt,
+                    label: 'Completed',
+                    value: '$completedCount',
+                    color: StatusColors.success,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 14),
-          if (items.isEmpty) _emptyState() else ...items.map(_appointmentCard),
-          const SizedBox(height: 20),
-          _privacyNotice(),
-        ],
-      ),
-    );
-  }
-
-  Widget _hero() {
-    return Container(
-      padding: const EdgeInsets.all(23),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF124F4C),
-            Color(0xFF176B67),
-            Color(0xFF31978B),
+            const SizedBox(height: 24),
+            const SectionHeader('Appointments and follow-ups'),
+            AppSearchField(
+              controller: searchController,
+              hint: 'Search appointments or case IDs',
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            ChipFilterBar(
+              options: filters,
+              selected: selectedFilter,
+              onSelected: (value) => setState(() => selectedFilter = value),
+            ),
+            const SizedBox(height: 16),
+            if (items.isEmpty)
+              const EmptyState(
+                icon: Icons.event_busy_outlined,
+                title: 'No appointments found',
+                message: 'Try another filter or search term.',
+              )
+            else
+              ...items.map(_appointmentCard),
+            const SizedBox(height: 8),
+            const InfoBanner(
+              icon: Icons.shield_outlined,
+              message: 'Demo data only. Appointment changes are stored in '
+                  'memory for this session and reset when the app restarts. '
+                  'No messages or notifications are sent.',
+            ),
           ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(
-            color: teal.withValues(alpha: 0.20),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -8,
-            top: -15,
-            child: Container(
-              width: 125,
-              height: 125,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.07),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 32,
-            bottom: -40,
-            child: Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.15),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.calendar_month_rounded,
-                  color: Colors.white,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Your support,\\nwell coordinated.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 25,
-                  height: 1.2,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 9),
-              Text(
-                widget.role == UserRole.survivor
-                    ? 'View your demonstration follow-up schedule.'
-                    : 'Coordinate scheduled support activities and follow-ups.',
-                style: const TextStyle(
-                  color: Color(0xFFE1F2EF),
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.17),
-                  ),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.verified_user_outlined,
-                      size: 14,
-                      color: Colors.white,
-                    ),
-                    SizedBox(width: 7),
-                    Text(
-                      'DEMONSTRATION WORKSPACE',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statistics() {
-    return Row(
-      children: [
-        Expanded(
-          child: _statCard(
-            'Upcoming',
-            upcomingCount.toString(),
-            Icons.upcoming_outlined,
-            const Color(0xFF247B76),
-          ),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: _statCard(
-            'Overdue',
-            overdueCount.toString(),
-            Icons.warning_amber_rounded,
-            const Color(0xFFB7791F),
-          ),
-        ),
-        const SizedBox(width: 9),
-        Expanded(
-          child: _statCard(
-            'Completed',
-            completedCount.toString(),
-            Icons.task_alt,
-            const Color(0xFF39845B),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _statCard(
-    String label,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: const Color(0xFFE9EFED)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF173A38).withValues(alpha: 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 37,
-            height: 37,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.11),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 13),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 25,
-              height: 1,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.8,
-              color: ink,
-            ),
-          ),
-          const SizedBox(height: 7),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.blueGrey,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 
   Widget _appointmentCard(FollowUpAppointment appointment) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     final overdue = appointment.scheduledAt.isBefore(DateTime.now()) &&
         appointment.status != AppointmentStatus.completed &&
         appointment.status != AppointmentStatus.cancelled;
@@ -662,290 +436,199 @@ class _FollowUpManagementScreenState extends State<FollowUpManagementScreen> {
     ];
 
     final date = appointment.scheduledAt;
+    final accent = overdue ? StatusColors.warning : scheme.primary;
+    final priorityColor = switch (appointment.priority) {
+      AppointmentPriority.urgent => StatusColors.danger,
+      AppointmentPriority.elevated => StatusColors.warning,
+      AppointmentPriority.routine => scheme.onSurfaceVariant,
+    };
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(21),
-        border: Border.all(
-          color: overdue ? const Color(0xFFE8C991) : const Color(0xFFE8EFED),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF173A38).withValues(alpha: 0.035),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: overdue
+                ? StatusColors.warning.withValues(alpha: 0.5)
+                : scheme.outlineVariant,
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 65,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: overdue
-                      ? const Color(0xFFFFF5E7)
-                      : const Color(0xFFEAF4F2),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      months[date.month - 1],
-                      style: TextStyle(
-                        color: overdue ? const Color(0xFF9A651C) : teal,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 64,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      date.day.toString().padLeft(2, '0'),
-                      style: const TextStyle(
-                        color: ink,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                      ),
+                    child: Column(
+                      children: [
+                        Text(
+                          months[date.month - 1],
+                          style: TextStyle(
+                            color: accent,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          date.day.toString().padLeft(2, '0'),
+                          style: TextStyle(
+                            color: scheme.onSurface,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                          ),
+                        ),
+                        Text(
+                          date.year.toString(),
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      date.year.toString(),
-                      style: const TextStyle(
-                        color: Colors.blueGrey,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            appointment.supportType,
-                            style: const TextStyle(
-                              color: ink,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        _statusPill(appointment.status),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time_rounded,
-                          color: teal,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 6),
                         Text(
-                          TimeOfDay.fromDateTime(date).format(context),
-                          style: const TextStyle(
-                            color: ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          appointment.supportType,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        StatusPill(
+                          label: appointment.status.label,
+                          color: statusColor(appointment.status),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Icon(Icons.access_time_rounded,
+                                size: 18, color: scheme.primary),
+                            const SizedBox(width: 6),
+                            Text(
+                              TimeOfDay.fromDateTime(date).format(context),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                appointment.id,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 9),
-                    Text(
-                      appointment.id,
-                      style: const TextStyle(
-                        color: Colors.blueGrey,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Wrap(
+                  spacing: 16,
+                  runSpacing: 8,
+                  children: [
+                    _metadata(Icons.folder_outlined, appointment.caseId),
+                    _metadata(Icons.groups_outlined, appointment.assignedTeam),
+                    _metadata(
+                      Icons.flag_outlined,
+                      appointment.priority.label,
+                      color: priorityColor,
                     ),
                   ],
                 ),
               ),
+              if (overdue) ...[
+                const SizedBox(height: 12),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: StatusColors.warning,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'Past scheduled date',
+                      style: TextStyle(
+                        color: StatusColors.warning,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (canManage) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => updateStatus(appointment),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+                  label: const Text('Update status'),
+                ),
+              ],
             ],
           ),
-          const SizedBox(height: 15),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 10,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F9F8),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Wrap(
-              spacing: 15,
-              runSpacing: 9,
-              children: [
-                _metadata(Icons.folder_outlined, appointment.caseId),
-                _metadata(Icons.groups_outlined, appointment.assignedTeam),
-                _metadata(Icons.flag_outlined, appointment.priority.label),
-              ],
-            ),
-          ),
-          if (overdue) ...[
-            const SizedBox(height: 11),
-            const Row(
-              children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  size: 16,
-                  color: Color(0xFFB7791F),
-                ),
-                SizedBox(width: 6),
-                Text(
-                  'Past scheduled date',
-                  style: TextStyle(
-                    color: Color(0xFF9A651C),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ],
-          if (canManage) ...[
-            const SizedBox(height: 11),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                onPressed: () => updateStatus(appointment),
-                icon: const Icon(Icons.edit_calendar_outlined, size: 16),
-                label: const Text('Update status'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: teal,
-                  side: const BorderSide(color: Color(0xFFD5E7E3)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 9,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _metadata(IconData icon, String label) {
+  Widget _metadata(IconData icon, String label, {Color? color}) {
+    final tint = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: Colors.blueGrey),
-        const SizedBox(width: 5),
+        Icon(icon, size: 16, color: tint),
+        const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
+          style: TextStyle(
+            color: tint,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
-    );
-  }
-
-  Widget _statusPill(AppointmentStatus status) {
-    final color = switch (status) {
-      AppointmentStatus.scheduled => const Color(0xFF3476A5),
-      AppointmentStatus.confirmed => const Color(0xFF247B76),
-      AppointmentStatus.completed => const Color(0xFF39845B),
-      AppointmentStatus.rescheduled => const Color(0xFF9A6B24),
-      AppointmentStatus.cancelled => const Color(0xFF9B5151),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Text(
-        status.label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
-  Widget _emptyState() {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: const Column(
-        children: [
-          Icon(Icons.event_busy_outlined, size: 38, color: Colors.blueGrey),
-          SizedBox(height: 12),
-          Text(
-            'No appointments found',
-            style: TextStyle(fontWeight: FontWeight.w800, color: ink),
-          ),
-          SizedBox(height: 5),
-          Text(
-            'Try another filter or search term.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.blueGrey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _privacyNotice() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: pale,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.shield_outlined, color: teal),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Demo data only. Appointment changes are stored in memory '
-              'for this session and reset when the app restarts. '
-              'No messages or notifications are sent.',
-              style: TextStyle(
-                color: ink,
-                fontSize: 12,
-                height: 1.45,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/user_role.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/info_banner.dart';
+import '../../../shared/widgets/page_hero.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../data/demo_conversations.dart';
 import '../models/conversation.dart';
 import '../models/message.dart';
@@ -15,11 +20,6 @@ class CommunicationScreen extends StatefulWidget {
 }
 
 class _CommunicationScreenState extends State<CommunicationScreen> {
-  static const Color teal = Color(0xFF087F8C);
-  static const Color ink = Color(0xFF18343B);
-  static const Color muted = Color(0xFF71858A);
-  static const Color background = Color(0xFFF4F8F8);
-
   late List<Conversation> conversations;
 
   @override
@@ -76,6 +76,7 @@ class _CommunicationScreenState extends State<CommunicationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final items = visibleConversations;
     final unread = items.fold<int>(
       0,
@@ -83,287 +84,184 @@ class _CommunicationScreenState extends State<CommunicationScreen> {
     );
 
     return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: ink,
-        elevation: 0,
-        title: const Text(
-          'Communication Center',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF087F8C), Color(0xFF20A6A0)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
+      appBar: AppBar(title: const Text('Communication Center')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          children: [
+            PageHero(
+              title: 'Your conversations',
+              subtitle: unread == 0
+                  ? 'You are all caught up.'
+                  : '$unread unread ${unread == 1 ? 'message' : 'messages'}',
+              icon: Icons.forum_rounded,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 16),
+            const InfoBanner(
+              icon: Icons.info_outline_rounded,
+              tone: BannerTone.warning,
+              message:
+                  'Demonstration only. Messages are not delivered or stored '
+                  'securely. Do not enter real personal or sensitive '
+                  'information.',
+            ),
+            const SizedBox(height: 24),
+            Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.forum_rounded,
-                        color: Colors.white,
-                        size: 25,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Text(
-                        '${items.length} conversations',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                const Text(
-                  'Your conversations',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  unread == 0
-                      ? 'You are all caught up.'
-                      : '$unread unread ${unread == 1 ? 'message' : 'messages'}',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF6E7),
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: const Color(0xFFF1DDB7)),
-            ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  color: Color(0xFF98651A),
-                  size: 20,
-                ),
-                SizedBox(width: 10),
-                Expanded(
+                const Expanded(child: SectionHeader('Recent conversations')),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    'Demonstration only — messages are not delivered or stored securely. Do not enter real personal or sensitive information.',
-                    style: TextStyle(
-                      color: Color(0xFF79551F),
-                      fontSize: 12,
-                      height: 1.45,
+                    '${items.length} available',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Recent conversations',
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Text(
-                '${items.length} available',
-                style: const TextStyle(color: muted, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (items.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Text(
-                'No conversations are currently available for this role.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: muted),
+            if (items.isEmpty)
+              const EmptyState(
+                icon: Icons.forum_outlined,
+                title: 'No conversations',
+                message:
+                    'No conversations are currently available for this role.',
+              )
+            else
+              ...items.map(buildConversationCard),
+            const SizedBox(height: 8),
+            Text(
+              'Conversation access is limited by the selected demonstration role.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ...items.map(buildConversationCard),
-          const SizedBox(height: 12),
-          const Text(
-            'Conversation access is limited by the selected demonstration role.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 11, height: 1.4),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget buildConversationCard(Conversation conversation) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hasUnread = conversation.unreadCount > 0;
     final lastMessage = conversation.messages.isEmpty
         ? 'No messages yet'
         : conversation.messages.last.text;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 11),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: const Color(0xFFE8EEEE)),
-        boxShadow: [
-          BoxShadow(
-            color: ink.withValues(alpha: 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(19),
-        onTap: () {
-          final opened = conversation.copyWith(unreadCount: 0);
-          updateConversation(opened);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            final opened = conversation.copyWith(unreadCount: 0);
+            updateConversation(opened);
 
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ConversationDetailScreen(
-                conversation: opened,
-                canSendMessages: canSendMessages,
-                onChanged: updateConversation,
-              ),
-            ),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Row(
-            children: [
-              Container(
-                width: 49,
-                height: 49,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE6F4F3),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.support_agent_rounded,
-                  color: teal,
-                  size: 25,
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ConversationDetailScreen(
+                  conversation: opened,
+                  canSendMessages: canSendMessages,
+                  onChanged: updateConversation,
                 ),
               ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      conversation.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: ink,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      conversation.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: muted, fontSize: 11),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      lastMessage,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF52696E),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatTime(conversation.updatedAt),
-                    style: const TextStyle(color: muted, fontSize: 10),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 25,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    Icons.support_agent_rounded,
+                    color: scheme.primary,
                   ),
-                  const SizedBox(height: 9),
-                  if (conversation.unreadCount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        conversation.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
                       ),
-                      decoration: const BoxDecoration(
-                        color: teal,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '${conversation.unreadCount}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+                      const SizedBox(height: 2),
+                      Text(
+                        conversation.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                    )
-                  else
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: Color(0xFF9AABAE),
+                      const SizedBox(height: 6),
+                      Text(
+                        lastMessage,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: hasUnread
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                          fontWeight:
+                              hasUnread ? FontWeight.w700 : FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatTime(conversation.updatedAt),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: hasUnread
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                        fontWeight:
+                            hasUnread ? FontWeight.w800 : FontWeight.w400,
+                      ),
                     ),
-                ],
-              ),
-            ],
+                    const SizedBox(height: 8),
+                    if (hasUnread)
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 24),
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${conversation.unreadCount}',
+                          style: TextStyle(
+                            color: scheme.onPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -389,10 +287,6 @@ class ConversationDetailScreen extends StatefulWidget {
 }
 
 class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
-  static const Color teal = Color(0xFF087F8C);
-  static const Color ink = Color(0xFF18343B);
-  static const Color background = Color(0xFFF4F8F8);
-
   late Conversation conversation;
   final TextEditingController messageController = TextEditingController();
   final ScrollController scrollController = ScrollController();
@@ -401,6 +295,12 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
   void initState() {
     super.initState();
     conversation = widget.conversation;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scrollController.hasClients) {
+        scrollController.jumpTo(scrollController.position.maxScrollExtent);
+      }
+    });
   }
 
   @override
@@ -415,6 +315,32 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
     final minute = date.minute.toString().padLeft(2, '0');
     final period = date.hour >= 12 ? 'PM' : 'AM';
     return '$hour:$minute $period';
+  }
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _dayLabel(DateTime date) {
+    final now = DateTime.now();
+    if (_sameDay(now, date)) return 'Today';
+    if (_sameDay(now.subtract(const Duration(days: 1)), date)) {
+      return 'Yesterday';
+    }
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  /// Messages interleaved with a [DateTime] marker at the start of each day.
+  List<Object> get _entries {
+    final result = <Object>[];
+    DateTime? last;
+    for (final message in conversation.messages) {
+      if (last == null || !_sameDay(last, message.sentAt)) {
+        result.add(message.sentAt);
+      }
+      result.add(message);
+      last = message.sentAt;
+    }
+    return result;
   }
 
   void sendMessage() {
@@ -453,26 +379,50 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final entries = _entries;
+
     return Scaffold(
-      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: ink,
-        elevation: 0,
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(
-              conversation.title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: scheme.primaryContainer,
+              child: Icon(
+                Icons.support_agent_rounded,
+                size: 20,
+                color: scheme.primary,
               ),
             ),
-            Text(
-              conversation.subtitle,
-              style: const TextStyle(color: Color(0xFF71858A), fontSize: 11),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    conversation.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    conversation.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -481,97 +431,45 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
         children: [
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFF6E7),
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            color: AppColors.amberSoft,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: const Text(
               'Demo conversation only. Messages are not actually delivered.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFF79551F),
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+                color: AppColors.amber,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
           Expanded(
             child: ListView.builder(
               controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-              itemCount: conversation.messages.length,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              itemCount: entries.length,
               itemBuilder: (context, index) {
-                final message = conversation.messages[index];
-                return buildMessageBubble(message);
+                final entry = entries[index];
+                if (entry is DateTime) return _daySeparator(entry);
+                return buildMessageBubble(entry as Message);
               },
             ),
           ),
           if (widget.canSendMessages)
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(
-                    top: BorderSide(color: Color(0xFFE6EEEE)),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: messageController,
-                        minLines: 1,
-                        maxLines: 4,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                          hintText: 'Write a demonstration message...',
-                          hintStyle: const TextStyle(fontSize: 12),
-                          filled: true,
-                          fillColor: background,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        onSubmitted: (_) => sendMessage(),
-                      ),
-                    ),
-                    const SizedBox(width: 9),
-                    Material(
-                      color: teal,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: sendMessage,
-                        child: const Padding(
-                          padding: EdgeInsets.all(13),
-                          child: Icon(
-                            Icons.send_rounded,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
+            _composer()
           else
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              color: Colors.white,
-              child: const Text(
-                'Administrator view — messages are read-only.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Color(0xFF71858A),
-                  fontSize: 12,
+              color: scheme.surface,
+              child: SafeArea(
+                top: false,
+                child: Text(
+                  'Administrator view: messages are read-only.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -580,46 +478,121 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
     );
   }
 
+  Widget _daySeparator(DateTime date) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14, top: 4),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            _dayLabel(date),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _composer() {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: messageController,
+                  minLines: 1,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Write a demonstration message',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: messageController,
+                builder: (context, value, child) {
+                  return IconButton.filled(
+                    tooltip: 'Send message',
+                    onPressed: value.text.trim().isEmpty ? null : sendMessage,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(54, 54),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    icon: const Icon(Icons.send_rounded),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget buildMessageBubble(Message message) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final outgoing = message.isOutgoing;
+    final textColor = outgoing ? scheme.onPrimary : scheme.onSurface;
 
     return Align(
       alignment: outgoing ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
+          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
         ),
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.fromLTRB(14, 11, 14, 8),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
         decoration: BoxDecoration(
-          color: outgoing ? teal : Colors.white,
+          color: outgoing ? scheme.primary : scheme.surface,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(17),
-            topRight: const Radius.circular(17),
-            bottomLeft: Radius.circular(outgoing ? 17 : 5),
-            bottomRight: Radius.circular(outgoing ? 5 : 17),
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(outgoing ? 18 : 5),
+            bottomRight: Radius.circular(outgoing ? 5 : 18),
           ),
-          border: outgoing ? null : Border.all(color: const Color(0xFFE7EEEE)),
+          border: outgoing ? null : Border.all(color: scheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              message.text,
-              style: TextStyle(
-                color: outgoing ? Colors.white : ink,
-                fontSize: 13,
-                height: 1.45,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                message.text,
+                style: TextStyle(color: textColor, fontSize: 15, height: 1.4),
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Text(
               formatMessageTime(message.sentAt),
               style: TextStyle(
-                color: outgoing
-                    ? Colors.white.withValues(alpha: 0.75)
-                    : const Color(0xFF8A9A9E),
-                fontSize: 9,
+                color: textColor.withValues(alpha: 0.72),
+                fontSize: 11,
               ),
             ),
           ],

@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/user_role.dart';
-import '../../shared/widgets/action_tile.dart';
-import '../services/presentation/service_directory_screen.dart';
-import '../safety_resources/presentation/safety_resources_screen.dart';
-import '../referrals/presentation/referral_management_screen.dart';
+import '../../shared/widgets/brand_mark.dart';
+import '../../shared/widgets/feature_card.dart';
+import '../../shared/widgets/hero_header.dart';
+import '../../shared/widgets/info_banner.dart';
+import '../../shared/widgets/quick_exit_button.dart';
+import '../../shared/widgets/section_header.dart';
 import '../case_management/presentation/case_management_screen.dart';
-import '../follow_ups/presentation/follow_up_management_screen.dart';
 import '../communication/presentation/communication_screen.dart';
+import '../follow_ups/presentation/follow_up_management_screen.dart';
 import '../notifications/presentation/notification_screen.dart';
+import '../referrals/presentation/referral_management_screen.dart';
+import '../safety_resources/presentation/safety_resources_screen.dart';
+import '../services/presentation/service_directory_screen.dart';
+import '../services/presentation/service_management_screen.dart';
+import '../support_requests/presentation/support_request_screen.dart';
+import '../user_management/presentation/user_management_screen.dart';
+import '../analytics/presentation/system_overview_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -27,75 +36,62 @@ class RoleDashboard extends StatefulWidget {
 class _RoleDashboardState extends State<RoleDashboard> {
   int selectedIndex = 0;
 
-  static const teal = Color(0xFF176B67);
-  static const ink = Color(0xFF173A38);
-
   void showInfo(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
   }
 
-  void openCaseManagement() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CaseManagementScreen(role: widget.role),
-      ),
-    );
+  void _push(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
-  void openFollowUps() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => FollowUpManagementScreen(role: widget.role),
-      ),
-    );
-  }
+  void openCaseManagement() => _push(CaseManagementScreen(role: widget.role));
+  void openSupportRequests() => _push(SupportRequestScreen(role: widget.role));
+  void openFollowUps() => _push(FollowUpManagementScreen(role: widget.role));
+  void openServiceManagement() =>
+      _push(ServiceManagementScreen(role: widget.role));
+  void openNotificationCenter() => _push(NotificationScreen(role: widget.role));
+  void openCommunicationCenter() =>
+      _push(CommunicationScreen(role: widget.role));
+  void openSystemOverview() => _push(SystemOverviewScreen(role: widget.role));
 
-  void openNotificationCenter() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => NotificationScreen(role: widget.role),
-      ),
-    );
-  }
-
-  void openCommunicationCenter() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CommunicationScreen(role: widget.role),
-      ),
-    );
-  }
+  void openUserManagement() => _push(UserManagementScreen(role: widget.role));
+  void openSafetyResources() => _push(const SafetyResourcesScreen());
 
   @override
   Widget build(BuildContext context) {
     final pages = [
       homePage(),
-      servicesPage(),
-      referralsPage(),
+      ServiceDirectoryScreen(role: widget.role),
+      ReferralManagementScreen(role: widget.role),
       profilePage(),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'SAFE-LINK',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        titleSpacing: 20,
+        title: const Row(
+          children: [
+            BrandMark(size: 34),
+            SizedBox(width: 10),
+            Text('SAFE-LINK'),
+          ],
         ),
         actions: [
           IconButton(
-            tooltip: 'Sign out',
-            onPressed: widget.onSignOut,
-            icon: const Icon(Icons.logout_rounded),
+            tooltip: 'Notifications',
+            onPressed: openNotificationCenter,
+            icon: const Icon(Icons.notifications_outlined),
           ),
+          if (widget.role == UserRole.survivor)
+            QuickExitButton(onExit: widget.onSignOut)
+          else
+            const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
-        child: IndexedStack(
-          index: selectedIndex,
-          children: pages,
-        ),
+        child: IndexedStack(index: selectedIndex, children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -105,19 +101,22 @@ class _RoleDashboardState extends State<RoleDashboard> {
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            selectedIcon: Icon(Icons.home_rounded),
             label: 'Home',
           ),
           NavigationDestination(
             icon: Icon(Icons.medical_services_outlined),
+            selectedIcon: Icon(Icons.medical_services_rounded),
             label: 'Services',
           ),
           NavigationDestination(
             icon: Icon(Icons.route_outlined),
+            selectedIcon: Icon(Icons.route_rounded),
             label: 'Referrals',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
             label: 'Profile',
           ),
         ],
@@ -127,67 +126,46 @@ class _RoleDashboardState extends State<RoleDashboard> {
 
   Widget homePage() {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        Text(
-          'Welcome, ${widget.role.label}',
-          style: const TextStyle(
-            fontSize: 25,
-            fontWeight: FontWeight.w800,
-            color: ink,
-          ),
+        HeroHeader(
+          roleLabel: widget.role.label,
+          description: widget.role.description,
+          highlight: widget.role.dashboardTitle,
         ),
-        const SizedBox(height: 8),
-        Text(
-          widget.role.description,
-          style: const TextStyle(color: Colors.blueGrey),
-        ),
-        const SizedBox(height: 22),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE5F1EF),
-            borderRadius: BorderRadius.circular(18),
+        const SizedBox(height: 20),
+        if (widget.role == UserRole.survivor) ...[
+          InfoBanner(
+            icon: Icons.health_and_safety_outlined,
+            tone: BannerTone.urgent,
+            title: 'Need help right now?',
+            message: 'Open safety resources',
+            onTap: openSafetyResources,
           ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.shield_outlined,
-                color: teal,
-                size: 32,
+          const SizedBox(height: 20),
+        ],
+        const SectionHeader('Quick access'),
+        Row(
+          children: [
+            Expanded(
+              child: QuickTile(
+                icon: Icons.notifications_active_outlined,
+                label: 'Notifications',
+                onTap: openNotificationCenter,
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  widget.role.dashboardTitle,
-                  style: const TextStyle(
-                    color: ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: QuickTile(
+                icon: Icons.forum_outlined,
+                label: 'Messages',
+                onTap: openCommunicationCenter,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(height: 26),
-        const Text(
-          'Quick actions',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 12),
-        tile(
-          Icons.notifications_active_outlined,
-          'Notification Center',
-          'View updates and manage notification preferences',
-          openNotificationCenter,
-        ),
-        tile(
-          Icons.forum_outlined,
-          'Communication Center',
-          'View conversations and demonstration messages',
-          openCommunicationCenter,
-        ),
+        const SizedBox(height: 24),
+        const SectionHeader('Your tools'),
         ...homeActions(),
       ],
     );
@@ -225,13 +203,13 @@ class _RoleDashboardState extends State<RoleDashboard> {
             Icons.shield_outlined,
             'Safety resources',
             'Access safety information',
-            () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SafetyResourcesScreen(),
-                ),
-              );
-            },
+            openSafetyResources,
+          ),
+          tile(
+            Icons.support_agent_outlined,
+            'Request support',
+            'Ask for assistance and track your request',
+            openSupportRequests,
           ),
         ];
 
@@ -241,7 +219,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
             Icons.medical_services_outlined,
             'Manage services',
             'Review your service information',
-            () => setState(() => selectedIndex = 1),
+            openServiceManagement,
           ),
           tile(
             Icons.assignment_outlined,
@@ -259,7 +237,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
             Icons.schedule_outlined,
             'Availability',
             'Manage service availability',
-            () => showInfo('Availability module is under development.'),
+            openServiceManagement,
           ),
           tile(
             Icons.event_note_outlined,
@@ -289,6 +267,12 @@ class _RoleDashboardState extends State<RoleDashboard> {
             'Schedule and manage follow-up activities',
             openFollowUps,
           ),
+          tile(
+            Icons.inbox_outlined,
+            'Support requests',
+            'Review incoming requests and coordinate assistance',
+            openSupportRequests,
+          ),
         ];
 
       case UserRole.administrator:
@@ -296,14 +280,20 @@ class _RoleDashboardState extends State<RoleDashboard> {
           tile(
             Icons.people_outline,
             'User management',
-            'Manage platform users',
-            () => showInfo('User management is under development.'),
+            'Search accounts, review roles and manage demo account status',
+            openUserManagement,
           ),
           tile(
             Icons.analytics_outlined,
             'System overview',
             'View platform information',
-            () => showInfo('Analytics are under development.'),
+            openSystemOverview,
+          ),
+          tile(
+            Icons.verified_user_outlined,
+            'Service verification',
+            'Review provider service listings',
+            openServiceManagement,
           ),
           tile(
             Icons.folder_copy_outlined,
@@ -327,48 +317,40 @@ class _RoleDashboardState extends State<RoleDashboard> {
     }
   }
 
-  Widget servicesPage() {
-    return ServiceDirectoryScreen(role: widget.role);
-  }
-
-  Widget referralsPage() {
-    return ReferralManagementScreen(role: widget.role);
-  }
-
   Widget profilePage() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
-        const Text(
-          'My profile',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: ink,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 38,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    size: 40,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(widget.role.label, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                const Chip(
+                  avatar: Icon(Icons.science_outlined, size: 18),
+                  label: Text('Demonstration account'),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
-        const CircleAvatar(
-          radius: 36,
-          backgroundColor: Color(0xFFE5F1EF),
-          child: Icon(Icons.person_outline, size: 38, color: teal),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          widget.role.label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 19,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Demonstration account',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.blueGrey),
-        ),
-        const SizedBox(height: 24),
+        const SectionHeader('Settings'),
         tile(
           Icons.language_outlined,
           'Language preferences',
@@ -387,10 +369,11 @@ class _RoleDashboardState extends State<RoleDashboard> {
           'Review privacy information',
           () => showInfo('Privacy settings are under development.'),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: widget.onSignOut,
-          icon: const Icon(Icons.logout),
+          style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
+          icon: const Icon(Icons.logout_rounded),
           label: const Text('Sign out'),
         ),
       ],
@@ -403,7 +386,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
     String subtitle,
     VoidCallback onTap,
   ) {
-    return ActionTile(
+    return FeatureCard(
       icon: icon,
       title: title,
       subtitle: subtitle,

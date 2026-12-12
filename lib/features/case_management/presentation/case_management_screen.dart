@@ -1,6 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/user_role.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/status_colors.dart';
+import '../../../shared/widgets/app_search_field.dart';
+import '../../../shared/widgets/chip_filter_bar.dart';
+import '../../../shared/widgets/detail_row.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/info_banner.dart';
+import '../../../shared/widgets/page_hero.dart';
+import '../../../shared/widgets/section_header.dart';
+import '../../../shared/widgets/stat_tile.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../data/demo_cases.dart';
 import '../models/case_record.dart';
 
@@ -14,10 +25,6 @@ class CaseManagementScreen extends StatefulWidget {
 }
 
 class _CaseManagementScreenState extends State<CaseManagementScreen> {
-  static const teal = Color(0xFF176B67);
-  static const ink = Color(0xFF173A38);
-  static const mist = Color(0xFFE8F3F1);
-
   late List<CaseRecord> cases;
   final searchController = TextEditingController();
   CaseStatus? selectedStatus;
@@ -71,100 +78,102 @@ class _CaseManagementScreenState extends State<CaseManagementScreen> {
   int countStatus(CaseStatus status) =>
       cases.where((item) => item.status == status).length;
 
+  Color _statusColor(CaseStatus status) => switch (status) {
+        CaseStatus.open => StatusColors.neutral,
+        CaseStatus.underReview => StatusColors.warning,
+        CaseStatus.supportActive => AppColors.teal,
+        CaseStatus.followUp => StatusColors.info,
+        CaseStatus.closed => StatusColors.success,
+      };
+
+  Color _priorityColor(CasePriority priority) => switch (priority) {
+        CasePriority.routine => AppColors.teal,
+        CasePriority.elevated => StatusColors.warning,
+        CasePriority.urgent => StatusColors.danger,
+      };
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final items = visibleCases;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F9F8),
-      appBar: AppBar(
-        title: const Text(
-          'Case management',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: ink,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Case management')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             _hero(),
-            const SizedBox(height: 18),
-            if (isWorker || isAdmin) _overview(),
-            if (isWorker || isAdmin) const SizedBox(height: 18),
-            _notice(),
             const SizedBox(height: 20),
-            Text(
+            if (isWorker || isAdmin) ...[
+              _overview(),
+              const SizedBox(height: 20),
+            ],
+            InfoBanner(
+              icon: Icons.info_outline_rounded,
+              message: _noticeText,
+            ),
+            const SizedBox(height: 24),
+            SectionHeader(
               isSurvivor
                   ? 'Your case progress'
                   : isProvider
                       ? 'Related case information'
                       : 'Case workspace',
-              style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: ink,
-              ),
             ),
-            const SizedBox(height: 12),
             if (!isSurvivor) ...[
-              TextField(
+              AppSearchField(
                 controller: searchController,
+                hint: 'Search cases or support areas',
                 onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Search cases or support areas',
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
               ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<CaseStatus?>(
-                initialValue: selectedStatus,
-                decoration: InputDecoration(
-                  labelText: 'Filter by status',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                items: [
-                  const DropdownMenuItem<CaseStatus?>(
-                    value: null,
-                    child: Text('All statuses'),
-                  ),
-                  ...CaseStatus.values.map(
-                    (status) => DropdownMenuItem<CaseStatus?>(
-                      value: status,
-                      child: Text(status.label),
-                    ),
-                  ),
-                ],
-                onChanged: (value) => setState(() => selectedStatus = value),
+              const SizedBox(height: 12),
+              ChipFilterBar(
+                options: ['All', ...CaseStatus.values.map((s) => s.label)],
+                selected: selectedStatus?.label ?? 'All',
+                onSelected: (label) {
+                  setState(() {
+                    selectedStatus = label == 'All'
+                        ? null
+                        : CaseStatus.values
+                            .firstWhere((status) => status.label == label);
+                  });
+                },
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
             ],
-            if (items.isEmpty) _emptyState() else ...items.map(_caseCard),
+            if (items.isEmpty)
+              const EmptyState(
+                title: 'No matching cases',
+                message: 'Try changing your search or status filter.',
+              )
+            else
+              ...items.map(_caseCard),
             if (isWorker)
-              const Text(
-                'Updates are temporary and local to this screen. '
-                'A secure backend and role-based authorization are required '
-                'before real-world use.',
-                style: TextStyle(color: Colors.blueGrey, fontSize: 12),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Updates are temporary and local to this screen. '
+                  'A secure backend and role-based authorization are required '
+                  'before real-world use.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
           ],
         ),
       ),
     );
   }
+
+  String get _noticeText => isSurvivor
+      ? 'This is a limited demonstration view. Your real case information is not connected.'
+      : isProvider
+          ? 'Only limited synthetic referral-related information is shown.'
+          : isWorker
+              ? 'Use synthetic records only. Updates are not transmitted or saved.'
+              : 'Overview figures are based on synthetic demonstration records.';
 
   Widget _hero() {
     final title = isSurvivor
@@ -183,58 +192,10 @@ class _CaseManagementScreenState extends State<CaseManagementScreen> {
                 ? 'Review case progress and follow-up visibility.'
                 : 'Monitor case workflow across the demo platform.';
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF176B67), Color(0xFF2D8980)],
-        ),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: Colors.white, height: 1.4),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'SAFE-LINK  •  DEMO WORKSPACE',
-                  style: TextStyle(
-                    color: Color(0xFFD5EFEB),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          const CircleAvatar(
-            radius: 29,
-            backgroundColor: Color(0x33FFFFFF),
-            child: Icon(
-              Icons.folder_shared_outlined,
-              color: Colors.white,
-              size: 30,
-            ),
-          ),
-        ],
-      ),
+    return PageHero(
+      title: title,
+      subtitle: subtitle,
+      icon: Icons.folder_shared_outlined,
     );
   }
 
@@ -242,369 +203,211 @@ class _CaseManagementScreenState extends State<CaseManagementScreen> {
     final active =
         cases.where((item) => item.status != CaseStatus.closed).length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        const Text(
-          'CASE OVERVIEW',
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: 1,
-            fontWeight: FontWeight.w800,
-            color: Colors.blueGrey,
+        Expanded(
+          child: StatTile(
+            icon: Icons.folder_outlined,
+            label: 'Total',
+            value: '${cases.length}',
           ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(child: _stat('Total', '${cases.length}', Icons.folder)),
-            const SizedBox(width: 9),
-            Expanded(child: _stat('Active', '$active', Icons.autorenew)),
-            const SizedBox(width: 9),
-            Expanded(
-              child: _stat(
-                'Follow-up',
-                '${countStatus(CaseStatus.followUp)}',
-                Icons.event_note,
-              ),
-            ),
-          ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: StatTile(
+            icon: Icons.autorenew_rounded,
+            label: 'Active',
+            value: '$active',
+            color: StatusColors.info,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: StatTile(
+            icon: Icons.event_note_outlined,
+            label: 'Follow-up',
+            value: '${countStatus(CaseStatus.followUp)}',
+            color: StatusColors.warning,
+          ),
         ),
       ],
-    );
-  }
-
-  Widget _stat(String label, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6EEEC)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: teal, size: 20),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _notice() {
-    final message = isSurvivor
-        ? 'This is a limited demonstration view. Your real case information is not connected.'
-        : isProvider
-            ? 'Only limited synthetic referral-related information is shown.'
-            : isWorker
-                ? 'Use synthetic records only. Updates are not transmitted or saved.'
-                : 'Overview figures are based on synthetic demonstration records.';
-
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: mist,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline, color: teal, size: 19),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(color: ink, fontSize: 12, height: 1.4),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
   Widget _caseCard(CaseRecord item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 13),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE6EEEC)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: mist,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(Icons.folder_outlined, color: teal),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.folder_outlined, color: scheme.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.supportArea,
+                            style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.id} • Opened ${item.openedAt}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  StatusPill(
+                    label: item.status.label,
+                    color: _statusColor(item.status),
+                  ),
+                ],
               ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (!isProvider) ...[
+                const SizedBox(height: 14),
+                Text(
+                  item.summary,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+              if (!isSurvivor)
+                DetailRow(
+                  icon: Icons.groups_outlined,
+                  label: 'Assigned team',
+                  value: item.assignedTeam,
+                ),
+              DetailRow(
+                icon: Icons.event_available_outlined,
+                label: 'Next follow-up',
+                value: item.nextFollowUp,
+              ),
+              if (!isSurvivor && !isProvider)
+                DetailRow(
+                  icon: Icons.flag_outlined,
+                  label: 'Priority',
+                  trailing: StatusPill(
+                    label: item.priority.label,
+                    color: _priorityColor(item.priority),
+                  ),
+                ),
+              if (isSurvivor) ...[
+                const SizedBox(height: 18),
+                _progress(item.status),
+              ],
+              if (isWorker) ...[
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Divider(),
+                ),
+                Row(
                   children: [
-                    Text(
-                      item.supportArea,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                        color: ink,
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _editStatus(item),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.sync_alt, size: 18),
+                        label: const Text('Status'),
                       ),
                     ),
-                    Text(
-                      '${item.id} • Opened ${item.openedAt}',
-                      style: const TextStyle(
-                        color: Colors.blueGrey,
-                        fontSize: 11,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _editPriority(item),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.flag_outlined, size: 18),
+                        label: const Text('Priority'),
                       ),
                     ),
                   ],
                 ),
-              ),
-              _pill(item.status.label, _statusColor(item.status)),
+              ],
             ],
           ),
-          const SizedBox(height: 14),
-          if (!isProvider)
-            Text(
-              item.summary,
-              style: const TextStyle(
-                color: Colors.blueGrey,
-                fontSize: 13,
-                height: 1.45,
-              ),
-            ),
-          if (!isSurvivor) ...[
-            const SizedBox(height: 12),
-            _detailRow('Assigned team', item.assignedTeam),
-          ],
-          const SizedBox(height: 9),
-          _detailRow('Next follow-up', item.nextFollowUp),
-          if (!isSurvivor && !isProvider) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.flag_outlined,
-                    size: 16, color: Colors.blueGrey),
-                const SizedBox(width: 7),
-                const Text(
-                  'Priority',
-                  style: TextStyle(color: Colors.blueGrey, fontSize: 12),
-                ),
-                const Spacer(),
-                _pill(
-                  item.priority.label,
-                  item.priority == CasePriority.urgent
-                      ? const Color(0xFFB54735)
-                      : item.priority == CasePriority.elevated
-                          ? const Color(0xFF9A6A18)
-                          : teal,
-                ),
-              ],
-            ),
-          ],
-          if (isSurvivor) ...[
-            const SizedBox(height: 16),
-            _progress(item.status),
-          ],
-          if (isWorker) ...[
-            const Divider(height: 25),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _editStatus(item),
-                    icon: const Icon(Icons.sync_alt, size: 17),
-                    label: const Text('Update status'),
-                  ),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _editPriority(item),
-                    icon: const Icon(Icons.flag_outlined, size: 17),
-                    label: const Text('Priority'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _detailRow(String label, String value) {
-    return Row(
-      children: [
-        const Icon(Icons.event_available_outlined,
-            size: 16, color: Colors.blueGrey),
-        const SizedBox(width: 8),
-        Text(
-          '$label: ',
-          style: const TextStyle(color: Colors.blueGrey, fontSize: 12),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: const TextStyle(
-              color: ink,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _pill(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
         ),
       ),
     );
   }
-
-  Color _statusColor(CaseStatus status) => switch (status) {
-        CaseStatus.open => const Color(0xFF64748B),
-        CaseStatus.underReview => const Color(0xFF9A6A18),
-        CaseStatus.supportActive => teal,
-        CaseStatus.followUp => const Color(0xFF3567A5),
-        CaseStatus.closed => const Color(0xFF47805C),
-      };
 
   Widget _progress(CaseStatus status) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     const steps = CaseStatus.values;
     final current = steps.indexOf(status);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'PROGRESS',
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1,
-            color: Colors.blueGrey,
-          ),
-        ),
-        const SizedBox(height: 10),
         Row(
-          children: List.generate(
-            steps.length,
-            (index) => Expanded(
+          children: List.generate(steps.length, (index) {
+            return Expanded(
               child: Container(
-                height: 5,
+                height: 6,
                 margin: EdgeInsets.only(
                   right: index == steps.length - 1 ? 0 : 5,
                 ),
                 decoration: BoxDecoration(
-                  color: index <= current ? teal : const Color(0xFFE5ECEA),
-                  borderRadius: BorderRadius.circular(5),
+                  color: index <= current
+                      ? scheme.primary
+                      : scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 8),
         Text(
-          'Current stage: ${status.label}',
-          style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
+          'Stage ${current + 1} of ${steps.length}: ${status.label}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
   }
 
-  Widget _emptyState() {
-    return const Padding(
-      padding: EdgeInsets.all(28),
-      child: Column(
-        children: [
-          Icon(Icons.search_off_outlined, size: 34, color: Colors.blueGrey),
-          SizedBox(height: 8),
-          Text(
-            'No matching cases',
-            style: TextStyle(fontWeight: FontWeight.w700, color: ink),
-          ),
-          Text(
-            'Try changing your search or status filter.',
-            style: TextStyle(color: Colors.blueGrey, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _editStatus(CaseRecord item) async {
-    final selected = await showModalBottomSheet<CaseStatus>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Update case status',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-              ),
-            ),
-            ...CaseStatus.values.map(
-              (status) => ListTile(
-                title: Text(status.label),
-                leading: Icon(
-                  status == item.status
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: teal,
-                ),
-                onTap: () => Navigator.pop(context, status),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final selected = await _pickOption<CaseStatus>(
+      title: 'Update case status',
+      values: CaseStatus.values,
+      current: item.status,
+      labelOf: (status) => status.label,
     );
 
     if (selected != null) {
@@ -613,40 +416,58 @@ class _CaseManagementScreenState extends State<CaseManagementScreen> {
   }
 
   Future<void> _editPriority(CaseRecord item) async {
-    final selected = await showModalBottomSheet<CasePriority>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Set case priority',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-              ),
-            ),
-            ...CasePriority.values.map(
-              (priority) => ListTile(
-                title: Text(priority.label),
-                leading: Icon(
-                  priority == item.priority
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: teal,
-                ),
-                onTap: () => Navigator.pop(context, priority),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final selected = await _pickOption<CasePriority>(
+      title: 'Set case priority',
+      values: CasePriority.values,
+      current: item.priority,
+      labelOf: (priority) => priority.label,
     );
 
     if (selected != null) {
       _updateCase(item, item.copyWith(priority: selected));
     }
+  }
+
+  Future<T?> _pickOption<T>({
+    required String title,
+    required List<T> values,
+    required T current,
+    required String Function(T) labelOf,
+  }) {
+    return showModalBottomSheet<T>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(title, style: theme.textTheme.titleLarge),
+                ),
+              ),
+              ...values.map(
+                (value) => ListTile(
+                  selected: value == current,
+                  title: Text(labelOf(value)),
+                  leading: Icon(
+                    value == current
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, value),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   void _updateCase(CaseRecord original, CaseRecord updated) {
