@@ -14,10 +14,14 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Lighten the colour in dark mode so text keeps enough contrast.
+    final tone = isDark ? Color.lerp(color, Colors.white, 0.5)! : color;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: tone.withValues(alpha: isDark ? 0.18 : 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -27,7 +31,7 @@ class StatusPill extends StatelessWidget {
             Container(
               width: 7,
               height: 7,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
             ),
             const SizedBox(width: 6),
           ],
@@ -35,7 +39,7 @@ class StatusPill extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: color,
+                color: tone,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
