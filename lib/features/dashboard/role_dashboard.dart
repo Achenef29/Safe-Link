@@ -17,7 +17,10 @@ import '../services/presentation/service_directory_screen.dart';
 import '../services/presentation/service_management_screen.dart';
 import '../support_requests/presentation/support_request_screen.dart';
 import '../user_management/presentation/user_management_screen.dart';
+import '../administration/presentation/system_settings_screen.dart';
 import '../analytics/presentation/system_overview_screen.dart';
+import '../settings/presentation/accessibility_screen.dart';
+import '../settings/presentation/privacy_screen.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -311,7 +314,7 @@ class _RoleDashboardState extends State<RoleDashboard> {
             Icons.settings_outlined,
             'System settings',
             'Configure application settings',
-            () => showInfo('System settings are under development.'),
+            () => _push(const SystemSettingsScreen()),
           ),
         ];
     }
@@ -361,13 +364,13 @@ class _RoleDashboardState extends State<RoleDashboard> {
           Icons.accessibility_outlined,
           'Accessibility',
           'Accessibility preferences',
-          () => showInfo('Accessibility settings are under development.'),
+          () => _push(const AccessibilityScreen()),
         ),
         tile(
           Icons.privacy_tip_outlined,
           'Privacy',
           'Review privacy information',
-          () => showInfo('Privacy settings are under development.'),
+          () => _push(const PrivacyScreen()),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(

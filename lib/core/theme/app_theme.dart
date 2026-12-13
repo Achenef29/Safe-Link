@@ -51,7 +51,8 @@ class AppTheme {
       colorScheme: scheme,
     );
 
-    final canvas = isLight ? AppColors.canvas : scheme.surface;
+    final canvas =
+        isLight ? AppColors.canvas : scheme.surfaceContainerLowest;
 
     return base.copyWith(
       scaffoldBackgroundColor: canvas,

@@ -115,4 +115,38 @@ void main() {
     expect(find.text('Demonstration only'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
   });
+
+
+  testWidgets('Survivor can open accessibility settings', (tester) async {
+    await signInAs(tester);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    await scrollToText(tester, 'Accessibility');
+    await tester.ensureVisible(find.text('Accessibility'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accessibility'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Make it comfortable'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+  });
+
+  testWidgets('Administrator can open system settings', (tester) async {
+    await signInAs(
+      tester,
+      role: UserRole.administrator,
+      email: 'admin@example.com',
+    );
+
+    await scrollToText(tester, 'System settings');
+    await tester.ensureVisible(find.text('System settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Configuration'), findsOneWidget);
+    expect(find.text('Demonstration data'), findsOneWidget);
+  });
 }

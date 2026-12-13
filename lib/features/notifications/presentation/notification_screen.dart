@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/models/user_role.dart';
+import '../../../core/settings/app_settings.dart';
 import '../../../shared/widgets/chip_filter_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/info_banner.dart';
@@ -26,7 +27,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   late List<NotificationItem> notifications;
 
   String selectedFilter = 'All';
-  bool discreetPreviews = true;
+  bool discreetPreviews = AppSettings.instance.discreetNotifications;
   bool appointmentAlerts = true;
   bool referralAlerts = true;
   bool activityAlerts = true;
@@ -170,6 +171,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       value: discreetPreviews,
                       onChanged: (value) {
                         setState(() => discreetPreviews = value);
+                        AppSettings.instance.discreetNotifications = value;
                         setSheetState(() {});
                       },
                     ),
