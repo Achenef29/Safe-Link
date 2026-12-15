@@ -58,3 +58,11 @@ app.*.map.json
 *.keystore
 key.properties
 secrets/
+
+# Python backend
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
