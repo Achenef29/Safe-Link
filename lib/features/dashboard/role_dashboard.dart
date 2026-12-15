@@ -7,20 +7,31 @@ import '../../shared/widgets/hero_header.dart';
 import '../../shared/widgets/info_banner.dart';
 import '../../shared/widgets/quick_exit_button.dart';
 import '../../shared/widgets/section_header.dart';
+import '../administration/presentation/system_settings_screen.dart';
+import '../analytics/presentation/system_overview_screen.dart';
 import '../case_management/presentation/case_management_screen.dart';
 import '../communication/presentation/communication_screen.dart';
 import '../follow_ups/presentation/follow_up_management_screen.dart';
+import '../guidance/presentation/help_wizard_screen.dart';
 import '../notifications/presentation/notification_screen.dart';
 import '../referrals/presentation/referral_management_screen.dart';
+import '../safety/data/safety_repository.dart';
+import '../safety/presentation/location_preferences_screen.dart';
+import '../safety/presentation/nearby_services_screen.dart';
+import '../safety/presentation/safety_alerts_screen.dart';
+import '../safety/presentation/safety_center_screen.dart';
+import '../safety/presentation/safety_plan_screen.dart';
+import '../safety/presentation/survivor_profile_screen.dart';
+import '../safety/presentation/trusted_contacts_screen.dart';
+import '../safety/safety_format.dart';
 import '../safety_resources/presentation/safety_resources_screen.dart';
 import '../services/presentation/service_directory_screen.dart';
 import '../services/presentation/service_management_screen.dart';
-import '../support_requests/presentation/support_request_screen.dart';
-import '../user_management/presentation/user_management_screen.dart';
-import '../administration/presentation/system_settings_screen.dart';
-import '../analytics/presentation/system_overview_screen.dart';
 import '../settings/presentation/accessibility_screen.dart';
 import '../settings/presentation/privacy_screen.dart';
+import '../support_requests/presentation/support_request_screen.dart';
+import '../user_management/presentation/user_management_screen.dart';
+import 'priorities_card.dart';
 
 class RoleDashboard extends StatefulWidget {
   const RoleDashboard({
@@ -34,6 +45,13 @@ class RoleDashboard extends StatefulWidget {
 
   @override
   State<RoleDashboard> createState() => _RoleDashboardState();
+}
+
+class _TileGroup {
+  const _TileGroup(this.title, this.tiles);
+
+  final String title;
+  final List<Widget> tiles;
 }
 
 class _RoleDashboardState extends State<RoleDashboard> {
@@ -54,13 +72,14 @@ class _RoleDashboardState extends State<RoleDashboard> {
   void openFollowUps() => _push(FollowUpManagementScreen(role: widget.role));
   void openServiceManagement() =>
       _push(ServiceManagementScreen(role: widget.role));
-  void openNotificationCenter() => _push(NotificationScreen(role: widget.role));
+  void openNotificationCenter() =>
+      _push(NotificationScreen(role: widget.role));
   void openCommunicationCenter() =>
       _push(CommunicationScreen(role: widget.role));
-  void openSystemOverview() => _push(SystemOverviewScreen(role: widget.role));
-
   void openUserManagement() => _push(UserManagementScreen(role: widget.role));
   void openSafetyResources() => _push(const SafetyResourcesScreen());
+  void openSafetyCenter() => _push(const SafetyCenterScreen());
+  void openSystemOverview() => _push(SystemOverviewScreen(role: widget.role));
 
   @override
   Widget build(BuildContext context) {
@@ -138,12 +157,15 @@ class _RoleDashboardState extends State<RoleDashboard> {
         ),
         const SizedBox(height: 20),
         if (widget.role == UserRole.survivor) ...[
-          InfoBanner(
-            icon: Icons.health_and_safety_outlined,
-            tone: BannerTone.urgent,
-            title: 'Need help right now?',
-            message: 'Open safety resources',
-            onTap: openSafetyResources,
+          _safetyBanner(),
+          const SizedBox(height: 20),
+        ],
+        if (widget.role == UserRole.caseWorker) ...[
+          PrioritiesCard(
+            onSafety: () => _push(SafetyAlertsScreen(role: widget.role)),
+            onRequests: openSupportRequests,
+            onFollowUps: openFollowUps,
+            onReferrals: () => setState(() => selectedIndex = 2),
           ),
           const SizedBox(height: 20),
         ],
@@ -167,155 +189,256 @@ class _RoleDashboardState extends State<RoleDashboard> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
-        const SectionHeader('Your tools'),
-        ...homeActions(),
+        for (final group in homeGroups()) ...[
+          const SizedBox(height: 24),
+          SectionHeader(group.title),
+          ...group.tiles,
+        ],
       ],
     );
   }
 
-  List<Widget> homeActions() {
+  Widget _safetyBanner() {
+    return ListenableBuilder(
+      listenable: SafetyRepository.instance,
+      builder: (context, _) {
+        final live = SafetyRepository.instance.liveSession;
+
+        if (live == null) {
+          return InfoBanner(
+            icon: Icons.health_and_safety_outlined,
+            tone: BannerTone.urgent,
+            title: 'Need help right now?',
+            message: 'Open the safety center',
+            onTap: openSafetyCenter,
+          );
+        }
+
+        return InfoBanner(
+          icon: live.isEmergency
+              ? Icons.warning_amber_rounded
+              : Icons.my_location_rounded,
+          tone: live.isEmergency ? BannerTone.urgent : BannerTone.calm,
+          title: live.isEmergency
+              ? 'Emergency alert is active'
+              : 'You are sharing your location',
+          message: '${formatRemaining(live.endsAt)}. Tap to manage or stop.',
+          onTap: openSafetyCenter,
+        );
+      },
+    );
+  }
+
+  List<_TileGroup> homeGroups() {
     switch (widget.role) {
       case UserRole.survivor:
         return [
-          tile(
-            Icons.search,
-            'Find support services',
-            'Explore available support options',
-            () => setState(() => selectedIndex = 1),
-          ),
-          tile(
-            Icons.route_outlined,
-            'My referrals',
-            'View referral information',
-            () => setState(() => selectedIndex = 2),
-          ),
-          tile(
-            Icons.folder_shared_outlined,
-            'My case progress',
-            'View your support journey',
-            openCaseManagement,
-          ),
-          tile(
-            Icons.event_available_outlined,
-            'My appointments',
-            'View your follow-up schedule',
-            openFollowUps,
-          ),
-          tile(
-            Icons.shield_outlined,
-            'Safety resources',
-            'Access safety information',
-            openSafetyResources,
-          ),
-          tile(
-            Icons.support_agent_outlined,
-            'Request support',
-            'Ask for assistance and track your request',
-            openSupportRequests,
-          ),
+          _TileGroup('Get help', [
+            tile(
+              Icons.help_outline_rounded,
+              'Get help step by step',
+              'Answer a few questions and see your options',
+              () => _push(const HelpWizardScreen()),
+            ),
+            tile(
+              Icons.search,
+              'Find support services',
+              'Explore available support options',
+              () => setState(() => selectedIndex = 1),
+            ),
+            tile(
+              Icons.near_me_outlined,
+              'Services near me',
+              'Find support by distance, only if you choose to',
+              () => _push(const NearbyServicesScreen()),
+            ),
+            tile(
+              Icons.support_agent_outlined,
+              'Request support',
+              'Ask for assistance and track your request',
+              openSupportRequests,
+            ),
+          ]),
+          _TileGroup('My journey', [
+            tile(
+              Icons.folder_shared_outlined,
+              'My case progress',
+              'View your support journey',
+              openCaseManagement,
+            ),
+            tile(
+              Icons.event_available_outlined,
+              'My appointments',
+              'View your follow-up schedule',
+              openFollowUps,
+            ),
+            tile(
+              Icons.route_outlined,
+              'My referrals',
+              'View referral information',
+              () => setState(() => selectedIndex = 2),
+            ),
+          ]),
+          _TileGroup('Safety & privacy', [
+            tile(
+              Icons.health_and_safety_outlined,
+              'Safety center',
+              'Share your location, send an alert, see what was shared',
+              openSafetyCenter,
+            ),
+            tile(
+              Icons.fact_check_outlined,
+              'Safety plan',
+              'Think through your options at your own pace',
+              () => _push(const SafetyPlanScreen()),
+            ),
+            tile(
+              Icons.people_alt_outlined,
+              'Trusted contacts',
+              'Choose who you would want to know in an emergency',
+              () => _push(const TrustedContactsScreen()),
+            ),
+            tile(
+              Icons.shield_outlined,
+              'Safety resources',
+              'Access safety information',
+              openSafetyResources,
+            ),
+            tile(
+              Icons.location_on_outlined,
+              'Location settings',
+              'Decide when and how your location is used',
+              () => _push(const LocationPreferencesScreen()),
+            ),
+            tile(
+              Icons.manage_accounts_outlined,
+              'My profile & privacy',
+              'Choose which details your case worker can see',
+              () => _push(const SurvivorProfileScreen()),
+            ),
+          ]),
         ];
 
       case UserRole.serviceProvider:
         return [
-          tile(
-            Icons.medical_services_outlined,
-            'Manage services',
-            'Review your service information',
-            openServiceManagement,
-          ),
-          tile(
-            Icons.assignment_outlined,
-            'Referral requests',
-            'Review incoming referrals',
-            () => setState(() => selectedIndex = 2),
-          ),
-          tile(
-            Icons.folder_outlined,
-            'Related case information',
-            'View limited demo case details',
-            openCaseManagement,
-          ),
-          tile(
-            Icons.schedule_outlined,
-            'Availability',
-            'Manage service availability',
-            openServiceManagement,
-          ),
-          tile(
-            Icons.event_note_outlined,
-            'Follow-up appointments',
-            'Review appointments assigned to your team',
-            openFollowUps,
-          ),
+          _TileGroup('My services', [
+            tile(
+              Icons.medical_services_outlined,
+              'Manage services',
+              'Review your service information',
+              openServiceManagement,
+            ),
+            tile(
+              Icons.schedule_outlined,
+              'Availability',
+              'Manage service availability',
+              openServiceManagement,
+            ),
+          ]),
+          _TileGroup('Referrals and cases', [
+            tile(
+              Icons.assignment_outlined,
+              'Referral requests',
+              'Review incoming referrals',
+              () => setState(() => selectedIndex = 2),
+            ),
+            tile(
+              Icons.folder_outlined,
+              'Related case information',
+              'View limited demo case details',
+              openCaseManagement,
+            ),
+            tile(
+              Icons.event_note_outlined,
+              'Follow-up appointments',
+              'Review appointments assigned to your team',
+              openFollowUps,
+            ),
+          ]),
         ];
 
       case UserRole.caseWorker:
         return [
-          tile(
-            Icons.folder_shared_outlined,
-            'Assigned cases',
-            'View case management workspace',
-            openCaseManagement,
-          ),
-          tile(
-            Icons.route_outlined,
-            'Referral tracking',
-            'Monitor referral progress',
-            () => setState(() => selectedIndex = 2),
-          ),
-          tile(
-            Icons.event_note_outlined,
-            'Follow-ups',
-            'Schedule and manage follow-up activities',
-            openFollowUps,
-          ),
-          tile(
-            Icons.inbox_outlined,
-            'Support requests',
-            'Review incoming requests and coordinate assistance',
-            openSupportRequests,
-          ),
+          _TileGroup('Caseload', [
+            tile(
+              Icons.folder_shared_outlined,
+              'Assigned cases',
+              'View case management workspace',
+              openCaseManagement,
+            ),
+            tile(
+              Icons.route_outlined,
+              'Referral tracking',
+              'Monitor referral progress',
+              () => setState(() => selectedIndex = 2),
+            ),
+            tile(
+              Icons.event_note_outlined,
+              'Follow-ups',
+              'Schedule and manage follow-up activities',
+              openFollowUps,
+            ),
+          ]),
+          _TileGroup('Requests and safety', [
+            tile(
+              Icons.inbox_outlined,
+              'Support requests',
+              'Review incoming requests and coordinate assistance',
+              openSupportRequests,
+            ),
+            tile(
+              Icons.warning_amber_rounded,
+              'Safety alerts',
+              'See locations survivors have chosen to share',
+              () => _push(SafetyAlertsScreen(role: widget.role)),
+            ),
+          ]),
         ];
 
       case UserRole.administrator:
         return [
-          tile(
-            Icons.people_outline,
-            'User management',
-            'Search accounts, review roles and manage demo account status',
-            openUserManagement,
-          ),
-          tile(
-            Icons.analytics_outlined,
-            'System overview',
-            'View platform information',
-            openSystemOverview,
-          ),
-          tile(
-            Icons.verified_user_outlined,
-            'Service verification',
-            'Review provider service listings',
-            openServiceManagement,
-          ),
-          tile(
-            Icons.folder_copy_outlined,
-            'Case activity',
-            'Review demonstration case summaries',
-            openCaseManagement,
-          ),
-          tile(
-            Icons.event_available_outlined,
-            'Follow-up overview',
-            'Review demonstration appointment activity',
-            openFollowUps,
-          ),
-          tile(
-            Icons.settings_outlined,
-            'System settings',
-            'Configure application settings',
-            () => _push(const SystemSettingsScreen()),
-          ),
+          _TileGroup('People', [
+            tile(
+              Icons.people_outline,
+              'User management',
+              'Search accounts, review roles and manage demo account status',
+              openUserManagement,
+            ),
+          ]),
+          _TileGroup('Oversight', [
+            tile(
+              Icons.analytics_outlined,
+              'System overview',
+              'View platform information',
+              openSystemOverview,
+            ),
+            tile(
+              Icons.verified_user_outlined,
+              'Service verification',
+              'Review provider service listings',
+              openServiceManagement,
+            ),
+            tile(
+              Icons.folder_copy_outlined,
+              'Case activity',
+              'Review demonstration case summaries',
+              openCaseManagement,
+            ),
+            tile(
+              Icons.event_available_outlined,
+              'Follow-up overview',
+              'Review demonstration appointment activity',
+              openFollowUps,
+            ),
+          ]),
+          _TileGroup('System', [
+            tile(
+              Icons.settings_outlined,
+              'System settings',
+              'Manage demo data and display options',
+              () => _push(const SystemSettingsScreen()),
+            ),
+          ]),
         ];
     }
   }
