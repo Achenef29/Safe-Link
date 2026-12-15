@@ -1,40 +1,81 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:safe_link_mobile/app/safe_link_app.dart';
 import 'package:safe_link_mobile/core/models/user_role.dart';
+import 'package:safe_link_mobile/features/authentication/data/auth_api.dart';
+
+class FakeAuthClient extends http.BaseClient {
+  String role;
+
+  FakeAuthClient({this.role = 'survivor'});
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    late Map<String, dynamic> response;
+
+    if (request.url.path == '/auth/otp/request' ||
+        request.url.path == '/auth/otp/register') {
+      response = {'message': 'Verification code sent.'};
+    } else if (request.url.path == '/auth/otp/verify') {
+      response = {
+        'session': {
+          'access_token': 'test-access-token',
+          'refresh_token': 'test-refresh-token',
+        },
+        'user': {
+          'id': 'test-user-id',
+          'email': 'test@example.com',
+          'role': role,
+        },
+      };
+    } else {
+      response = {'detail': 'Unexpected test request.'};
+    }
+
+    return http.StreamedResponse(
+      Stream<List<int>>.value(utf8.encode(jsonEncode(response))),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+  }
+}
+
+Future<void> pumpApp(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(const SafeLinkApp());
+}
 
 Future<void> signInAs(
   WidgetTester tester, {
-  UserRole role = UserRole.survivor,
-  String email = 'demo@example.com',
+  String role = 'survivor',
+  String email = 'test@example.com',
 }) async {
-  await tester.pumpWidget(const SafeLinkApp());
+  AuthApi.client = FakeAuthClient(role: role);
+
+  await pumpApp(tester);
 
   await tester.enterText(
-    find.byType(TextFormField).at(0),
+    find.widgetWithText(TextFormField, 'Email address'),
     email,
   );
 
+  await tester.tap(find.text('Send sign-in code'));
+  await tester.pumpAndSettle();
+
+  expect(find.text('Verification code'), findsOneWidget);
+
   await tester.enterText(
-    find.byType(TextFormField).at(1),
-    '1234',
+    find.widgetWithText(TextFormField, 'Verification code'),
+    '123456',
   );
 
-  if (role != UserRole.survivor) {
-    final dropdown = find.byType(DropdownButtonFormField<UserRole>);
-    await tester.ensureVisible(dropdown);
-    await tester.pumpAndSettle();
-    await tester.tap(dropdown);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text(role.label).last);
-    await tester.pumpAndSettle();
-  }
-
-  final signInButton = find.widgetWithText(FilledButton, 'Sign in');
-  await tester.ensureVisible(signInButton);
-  await tester.pumpAndSettle();
-  await tester.tap(signInButton);
+  await tester.tap(find.text('Verify and continue'));
   await tester.pumpAndSettle();
 }
 
@@ -54,17 +95,73 @@ Future<void> scrollToText(
 }
 
 void main() {
-  testWidgets('SAFE-LINK application starts', (tester) async {
-    await tester.pumpWidget(const SafeLinkApp());
-
-    expect(find.text('SAFE-LINK'), findsOneWidget);
-    expect(find.text('Demonstration only'), findsOneWidget);
-    expect(find.text('Sign in'), findsNWidgets(2));
-    expect(find.text('Create account'), findsOneWidget);
-    expect(find.byType(DropdownButtonFormField<UserRole>), findsOneWidget);
+  setUp(() {
+    AuthApi.client = FakeAuthClient();
   });
 
-  testWidgets('User can sign in and access survivor dashboard', (tester) async {
+  tearDown(() {
+    AuthApi.client.close();
+    AuthApi.client = http.Client();
+    AuthApi.signOut();
+  });
+
+  testWidgets('SAFE-LINK opens the new email authentication screen',
+      (tester) async {
+    await pumpApp(tester);
+
+    expect(find.text('SAFE-LINK'), findsOneWidget);
+    expect(find.text('Send sign-in code'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Email address'), findsOneWidget);
+
+    expect(find.text('Demonstration only'), findsNothing);
+    expect(find.text('Verification code'), findsNothing);
+    expect(find.byType(DropdownButtonFormField<UserRole>), findsNothing);
+    expect(find.byType(TextFormField), findsOneWidget);
+  });
+
+  testWidgets('User can switch to account registration', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full name'), findsOneWidget);
+    expect(find.text('Email address'), findsOneWidget);
+    expect(find.text('New public accounts receive Survivor access. '
+        'Other roles are assigned through authorized administration.'),
+        findsOneWidget);
+    expect(find.text('Verification code'), findsNothing);
+    expect(find.byType(DropdownButtonFormField<UserRole>), findsNothing);
+  });
+
+  testWidgets('Verification requires exactly six digits', (tester) async {
+    await pumpApp(tester);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email address'),
+      'test@example.com',
+    );
+
+    await tester.tap(find.text('Send sign-in code'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verification code'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Verification code'),
+      '12345',
+    );
+
+    await tester.tap(find.text('Verify and continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter the six-digit code'), findsOneWidget);
+    expect(find.text('SAFE-LINK'), findsOneWidget);
+  });
+
+  testWidgets('User can sign in and access survivor dashboard',
+      (tester) async {
     await signInAs(tester);
 
     expect(find.text('Welcome'), findsOneWidget);
@@ -75,10 +172,11 @@ void main() {
     expect(find.text('My case progress'), findsOneWidget);
   });
 
-  testWidgets('User can select case worker role', (tester) async {
+  testWidgets('Backend-provided case worker role opens case dashboard',
+      (tester) async {
     await signInAs(
       tester,
-      role: UserRole.caseWorker,
+      role: 'case_worker',
       email: 'worker@example.com',
     );
 
@@ -112,10 +210,10 @@ void main() {
     await tester.tap(signOutButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Demonstration only'), findsOneWidget);
+    expect(find.text('SAFE-LINK'), findsOneWidget);
+    expect(find.text('Send sign-in code'), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
   });
-
 
   testWidgets('Survivor can open accessibility settings', (tester) async {
     await signInAs(tester);
@@ -136,7 +234,7 @@ void main() {
   testWidgets('Administrator can open system settings', (tester) async {
     await signInAs(
       tester,
-      role: UserRole.administrator,
+      role: 'administrator',
       email: 'admin@example.com',
     );
 

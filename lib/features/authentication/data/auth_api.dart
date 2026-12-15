@@ -6,6 +6,7 @@ class AuthApi {
   AuthApi._();
 
   static const String baseUrl = 'http://10.139.63.145:8000';
+  static http.Client client = http.Client();
 
   static String? accessToken;
   static String? refreshToken;
@@ -63,7 +64,7 @@ class AuthApi {
     late http.Response response;
 
     try {
-      response = await http.post(
+      response = await client.post(
         Uri.parse('$baseUrl$path'),
         headers: const {
           'Content-Type': 'application/json',
